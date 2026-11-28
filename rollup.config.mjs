@@ -122,6 +122,22 @@ const configs = [
       replace(replaceOptions),
       license(licenseHeaderOptions)
     ]
+  },
+
+  // standalone plugin for stock cytoscape builds; filename avoids the umd/min/esm FILE filters
+  {
+    input: './src/extensions/theophysics/plugin.mjs',
+    output: {
+      file: 'build/cytoscape-theophysics.js',
+      format: 'umd',
+      name: 'cytoscapeTheophysics',
+      sourcemap: SOURCEMAPS ? 'inline' : false
+    },
+    plugins: [
+      nodeResolve(),
+      BABEL ? babel(getBabelOptions()) : {},
+      license(licenseHeaderOptions)
+    ]
   }
 ];
 

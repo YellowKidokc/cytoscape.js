@@ -9,13 +9,17 @@ import { coreMasterFn } from './master-equation.mjs';
 import { coreSevenQFn } from './seven-q.mjs';
 import { collectionNoetherFn } from './noether.mjs';
 import { collectionFractalFn } from './fractal.mjs';
+import { coreCorpusFn, collectionCorpusFn } from './corpus.mjs';
+import { coreStyleFn } from './style.mjs';
 
 // All core (cy-level) functions
 let coreFunctions = Object.assign({},
   coreTheophysicsData,
   coreShannonFn,
   coreMasterFn,
-  coreSevenQFn
+  coreSevenQFn,
+  coreCorpusFn,
+  coreStyleFn
 );
 
 // All collection (eles-level) functions
@@ -24,7 +28,8 @@ let collectionFunctions = Object.assign({},
   collectionShannonFn,
   collectionPhaseFn,
   collectionNoetherFn,
-  collectionFractalFn
+  collectionFractalFn,
+  collectionCorpusFn
 );
 
 export let theophysicsLayout = [

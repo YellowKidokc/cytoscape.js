@@ -369,6 +369,143 @@ describe('Theophysics extensions', function(){
 
   });
 
+  describe('Corpus model', function(){
+
+    // a1 (axiom) → a2 → b1 → b2 ; a1 → c1 ; c1 contradicts b2
+    var corpus = function(){
+      return {
+        domains: [ { id: 'physics' } ],
+        series: [ { id: 'mim', domain: 'physics', label: 'MIM' } ],
+        papers: [
+          { id: 'pA', series: 'mim' },
+          { id: 'pB', series: 'mim' },
+          { id: 'pC', series: 'mim' }
+        ],
+        atoms: [
+          { id: 'a1', paper: 'pA', claimType: 'axiom', status: 'verified' },
+          { id: 'a2', paper: 'pA', claimType: 'empirical', status: 'verified' },
+          { id: 'b1', paper: 'pB', claimType: 'bridge', status: 'open' },
+          { id: 'b2', paper: 'pB', claimType: 'presupposition', status: 'failed' },
+          { id: 'c1', paper: 'pC', claimType: 'empirical' }
+        ],
+        relations: [
+          { source: 'a1', target: 'a2', type: 'derives' },
+          { source: 'a2', target: 'b1', type: 'derives' },
+          { source: 'b1', target: 'b2', type: 'derives' },
+          { source: 'a1', target: 'c1', type: 'derives' },
+          { source: 'c1', target: 'b2', type: 'contradicts' }
+        ]
+      };
+    };
+
+    it('tpBuildCorpus nests levels as compound nodes with classes', function(){
+      cy.tpBuildCorpus(corpus());
+      expect(cy.getElementById('mim').parent().id()).to.equal('physics');
+      expect(cy.getElementById('pA').parent().id()).to.equal('mim');
+      expect(cy.getElementById('a1').parent().id()).to.equal('pA');
+      expect(cy.getElementById('a1').hasClass('tp-claim-axiom')).to.be.true;
+      expect(cy.getElementById('b2').hasClass('tp-status-failed')).to.be.true;
+      expect(cy.getElementById('mim').data('label')).to.equal('MIM');
+      expect(cy.getElementById('a1').data('label')).to.equal('a1');
+      expect(cy.edges('.tp-rel-derives').length).to.equal(4);
+      expect(cy.edges('.tp-rel-contradicts').length).to.equal(1);
+    });
+
+    it('tpBuildCorpus rejects unknown claim types and relation types', function(){
+      expect(function(){
+        cy.tpBuildCorpus({ atoms: [ { id: 'x', claimType: 'vibes' } ] });
+      }).to.throw(/claimType/);
+      expect(function(){
+        cy.tpBuildCorpus({ atoms: [ { id: 'x' }, { id: 'y' } ], relations: [ { source: 'x', target: 'y', type: 'likes' } ] });
+      }).to.throw(/relation type/);
+    });
+
+    it('tpProofChain follows derives edges back to premises', function(){
+      cy.tpBuildCorpus(corpus());
+      var chain = cy.getElementById('b2').tpProofChain();
+      expect(chain.map(function(n){ return n.id(); }).sort()).to.deep.equal(['a1', 'a2', 'b1']);
+    });
+
+    it('tpBlastRadius follows derives edges forward and ignores contradicts', function(){
+      cy.tpBuildCorpus(corpus());
+      var radius = cy.getElementById('a2').tpBlastRadius();
+      expect(radius.map(function(n){ return n.id(); }).sort()).to.deep.equal(['b1', 'b2']);
+      expect(cy.getElementById('c1').tpBlastRadius().length).to.equal(0);
+    });
+
+    it('tpProofChain on a paper covers its atoms', function(){
+      cy.tpBuildCorpus(corpus());
+      var chain = cy.getElementById('pB').tpProofChain();
+      expect(chain.map(function(n){ return n.id(); }).sort()).to.deep.equal(['a1', 'a2']);
+    });
+
+    it('tpCompare finds shared premises, cross edges and contradictions', function(){
+      cy.tpBuildCorpus(corpus());
+      var result = cy.getElementById('pB').tpCompare(cy.getElementById('pC'));
+      expect(result.sharedPremises.map(function(n){ return n.id(); })).to.deep.equal(['a1']);
+      expect(result.crossEdges.length).to.equal(1);
+      expect(result.contradictions.length).to.equal(1);
+      expect(result.uniqueA.map(function(n){ return n.id(); })).to.deep.equal(['b1']);
+      expect(result.uniqueB.length).to.equal(0);
+    });
+
+    it('tpDependencyOrder orders papers by lifted atom derivations', function(){
+      cy.tpBuildCorpus(corpus());
+      var result = cy.nodes('.tp-paper').tpDependencyOrder();
+      expect(result.isAcyclic).to.be.true;
+      expect(result.order[0]).to.equal('pA');
+      expect(result.order.indexOf('pA')).to.be.below(result.order.indexOf('pB'));
+      expect(result.order.indexOf('pA')).to.be.below(result.order.indexOf('pC'));
+    });
+
+    it('tpDependencyOrder reports cycles', function(){
+      cy.tpBuildCorpus({
+        atoms: [ { id: 'x' }, { id: 'y' }, { id: 'z' } ],
+        relations: [
+          { source: 'x', target: 'y' },
+          { source: 'y', target: 'x' },
+          { source: 'y', target: 'z' }
+        ]
+      });
+      var result = cy.nodes().tpDependencyOrder();
+      expect(result.isAcyclic).to.be.false;
+      expect(result.cycle.sort()).to.deep.equal(['x', 'y', 'z']);
+      expect(result.order).to.deep.equal([]);
+    });
+
+    it('tpStatusRollup tallies atom statuses per container', function(){
+      cy.tpBuildCorpus(corpus());
+      var rollup = cy.getElementById('mim').tpStatusRollup()[0];
+      expect(rollup.total).to.equal(5);
+      expect(rollup.verified).to.equal(2);
+      expect(rollup.failed).to.equal(1);
+      expect(rollup.open).to.equal(1);
+      expect(rollup.unknown).to.equal(1);
+      expect(rollup.verifiedRatio).to.equal(0.4);
+    });
+
+  });
+
+  describe('tpStylesheet', function(){
+
+    it('applies as a valid stylesheet', function(){
+      var styled = cytoscape({ headless: true, styleEnabled: true });
+      styled.tpBuildCorpus({ atoms: [ { id: 'x', claimType: 'axiom', status: 'verified' } ] });
+      styled.style(styled.tpStylesheet());
+      var x = styled.getElementById('x');
+      expect(x.style('border-color')).to.equal('rgb(212,175,55)');
+      expect(x.style('background-color')).to.equal('rgb(127,199,127)');
+      styled.destroy();
+    });
+
+    it('accepts palette overrides', function(){
+      var sheet = cy.tpStylesheet({ gold: '#ffffff' });
+      var axiom = sheet.filter(function(s){ return s.selector === '.tp-claim-axiom'; })[0];
+      expect(axiom.style['border-color']).to.equal('#ffffff');
+    });
+
+  });
+
   describe('theophysics-laws layout', function(){
 
     it('runs without error', function(){

@@ -169,3 +169,30 @@ export const PHASE_FUNCTION = {
   formula: 'Φ(χ) = tanh(β(χ − χ_c))',
   description: 'Universal phase transition between spiritual states'
 };
+
+// Corpus model — the five zoom levels of the mind map
+export const CORPUS_LEVELS = ['universe', 'domain', 'series', 'paper', 'atom'];
+
+export const CLAIM_TYPES = ['axiom', 'presupposition', 'empirical', 'bridge'];
+
+export const CLAIM_STATUSES = ['verified', 'failed', 'open'];
+
+// derives: source is a premise, target is what it supports (premises rank above conclusions in dagre/breadthfirst)
+export const RELATION_TYPES = ['derives', 'contradicts', 'extends'];
+
+export const PALETTE = {
+  void: '#050505',
+  deep: '#0a0a0a',
+  surface: '#111111',
+  gold: '#d4af37',
+  golddim: '#8a7129',
+  text: '#e8e6e1',
+  textdim: '#9a9590',
+  red: '#c94040',
+  green: '#7fc77f',
+  blue: '#5b9bd5',
+  purple: '#a78bfa',
+  amber: '#d7a94b',
+  teal: '#3bb39a',
+  yellow: '#e8d44d'
+};

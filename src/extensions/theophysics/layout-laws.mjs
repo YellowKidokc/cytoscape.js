@@ -3,8 +3,6 @@
 // ring with symmetry partners across the center. Law 9 (asymmetric,
 // directional) sits offset. Law 10 (sovereign, C IS χ) sits at center.
 
-import * as util from '../../util/index.mjs';
-import * as math from '../../math.mjs';
 import { SYMMETRY_PAIRS } from './constants.mjs';
 
 let defaults = {
@@ -27,7 +25,7 @@ let defaults = {
 };
 
 function TheophysicsLawsLayout(options) {
-  this.options = util.extend({}, defaults, options);
+  this.options = Object.assign({}, defaults, options);
 }
 
 TheophysicsLawsLayout.prototype.run = function() {
@@ -36,9 +34,14 @@ TheophysicsLawsLayout.prototype.run = function() {
   let eles = options.eles;
   let nodes = eles.nodes().not(':parent');
 
-  let bb = math.makeBoundingBox(options.boundingBox ? options.boundingBox : {
-    x1: 0, y1: 0, w: cy.width(), h: cy.height()
-  });
+  // inlined bounding box so the standalone plugin bundle doesn't pull in core internals
+  let rawBb = options.boundingBox || { x1: 0, y1: 0, w: cy.width(), h: cy.height() };
+  let bb = {
+    x1: rawBb.x1,
+    y1: rawBb.y1,
+    w: rawBb.w != null ? rawBb.w : rawBb.x2 - rawBb.x1,
+    h: rawBb.h != null ? rawBb.h : rawBb.y2 - rawBb.y1
+  };
 
   let centerX = bb.x1 + bb.w / 2;
   let centerY = bb.y1 + bb.h / 2;
