@@ -33,6 +33,7 @@ Guidelines for agents contributing to the Cytoscape.js graph theory and visualis
     - `src/extensions/renderer/base/`: Shared renderer state and geometry logic.
     - `src/extensions/renderer/canvas/`: Canvas renderer, drawing pipeline, caches, and WebGL helpers.
     - `src/extensions/layout/`: Built-in layouts like grid, cose, concentric, and breadthfirst.
+    - `src/extensions/theophysics/`: Theophysics suite (`tp*` core/collection functions, corpus model, stylesheet, `theophysics-laws` layout). Registered as built-ins and also bundled standalone via `plugin.mjs` → `build/cytoscape-theophysics.js` (`npm run build:theophysics`) for use with stock Cytoscape builds. Tests live in `test/theophysics.mjs`.
   - `src/util/`: Shared low-level helpers.
 - `test/`: Mocha tests. Add regression coverage here for API and logic changes.
 - `debug/`: Manual visual and interaction test pages. Use this for renderer, interaction, and gesture changes that are hard to verify in unit tests alone.
